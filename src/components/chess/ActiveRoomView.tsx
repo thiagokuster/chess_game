@@ -89,7 +89,11 @@ export const ActiveRoomView: React.FC<ActiveRoomViewProps> = ({
       let winner: 'w' | 'b' | null = null;
       let msg = t('matchFinished');
 
-      if (chess.isCheckmate()) {
+      if (roomState.timeControl > 0 && roomState.timers[roomState.turn] <= 0) {
+        reason = 'timeout';
+        winner = roomState.turn === 'w' ? 'b' : 'w';
+        msg = t('timeoutResult').replace('{color}', winner === 'w' ? t('white') : t('black'));
+      } else if (chess.isCheckmate()) {
         winner = chess.turn() === 'w' ? 'b' : 'w';
         msg = t('checkmateResult').replace('{color}', winner === 'w' ? t('white') : t('black'));
       } else if (chess.isStalemate()) {

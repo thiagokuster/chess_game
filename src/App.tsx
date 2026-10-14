@@ -102,8 +102,8 @@ export default function App() {
       if (res.success && res.roomCode) {
         sound.notify();
         setGameMode('online');
-        // Let role be assigned by first state emission or guess
-        let colorAssigned: 'w' | 'b' = config.preferredColor === 'random' ? 'w' : (config.preferredColor || 'w');
+        const colorAssigned: 'w' | 'b' = res.role
+          ?? (config.preferredColor === 'b' ? 'b' : 'w');
         setMyRole(colorAssigned);
         setChatMessages([]);
         setCurrentView('room');

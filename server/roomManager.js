@@ -23,7 +23,7 @@ export class RoomManager {
 
   createRoom(hostPlayer, config = {}) {
     const roomCode = this.generateRoomCode();
-    const timeControlMinutes = config.timeControl || 10;
+    const timeControlMinutes = config.timeControl ?? 10;
     const initialSeconds = timeControlMinutes * 60;
 
     const room = {

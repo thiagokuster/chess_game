@@ -158,7 +158,7 @@ class SocketService {
   public createRoom(
     player: Player,
     config: { timeControl?: number; preferredColor?: 'w' | 'b' | 'random' },
-    callback: (res: { success: boolean; roomCode?: string; error?: string }) => void
+    callback: (res: { success: boolean; roomCode?: string; role?: 'w' | 'b'; error?: string }) => void
   ): void {
     if (this.socket && this.socket.connected) {
       this.socket.emit('createRoom', { player, config }, callback);
@@ -170,7 +170,7 @@ class SocketService {
         code += chars.charAt(Math.floor(Math.random() * chars.length));
       }
 
-      const timeMinutes = config.timeControl || 10;
+      const timeMinutes = config.timeControl ?? 10;
       let hostColor: 'w' | 'b' = (config.preferredColor === 'random' || !config.preferredColor) 
         ? (Math.random() < 0.5 ? 'w' : 'b') 
         : config.preferredColor;
@@ -193,7 +193,7 @@ class SocketService {
       };
 
       this.mockRooms.set(code, newRoom);
-      callback({ success: true, roomCode: code });
+      callback({ success: true, roomCode: code, role: hostColor });
       
       const rState = this.toRoomState(newRoom);
       if (this.callbacks.onGameState) this.callbacks.onGameState(rState);
@@ -572,6 +572,9 @@ class SocketService {
           };
           if (this.callbacks.onGameOver) this.callbacks.onGameOver(gameOverInfo);
           this.broadcastP2P('P2P_GAME_OVER', gameOverInfo);
+          const state = this.toRoomState(room);
+          if (this.callbacks.onGameState) this.callbacks.onGameState(state);
+          this.broadcastP2P('P2P_GAME_STATE', state);
         }
 
         if (this.callbacks.onTimersUpdate) this.callbacks.onTimersUpdate(room.timers);

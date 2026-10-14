@@ -97,7 +97,7 @@ function emitRoomState(room, ioInstance) {
 setInterval(() => {
   const now = Date.now();
   roomManager.rooms.forEach((room) => {
-    if (room.status === 'playing' && room.timers.lastTimestamp) {
+    if (room.status === 'playing' && room.timeControlMinutes > 0 && room.timers.lastTimestamp) {
       const elapsed = (now - room.timers.lastTimestamp) / 1000;
       room.timers.lastTimestamp = now;
 
@@ -120,6 +120,7 @@ setInterval(() => {
           winner: winnerColor,
           message: `Tempo esgotado! ${winnerColor === 'w' ? 'Brancas' : 'Pretas'} vencem por tempo.`
         });
+        emitRoomState(room, io);
       }
 
       // Emite atualização do timer a cada 1s para sincronia
@@ -140,7 +141,8 @@ io.on('connection', (socket) => {
       socket.join(room.code);
       console.log(`[Sala] ${socket.id} criou a sala ${room.code}`);
       
-      callback({ success: true, roomCode: room.code });
+      const role = room.players.w?.socketId === socket.id ? 'w' : 'b';
+      callback({ success: true, roomCode: room.code, role });
       emitRoomState(room, io);
     } catch (err) {
       console.error('Erro ao criar sala:', err);
