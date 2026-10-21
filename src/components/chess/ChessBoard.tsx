@@ -66,7 +66,7 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
   const displayFiles = isFlipped ? [...FILES].reverse() : FILES;
 
   const handleSquareClick = (squareStr: string) => {
-    if (!isGameActive) return;
+    if (!isGameActive || playerColor === 'spectator') return;
     if (promotionState) return; // Must finish promotion choice first
 
     const square = squareStr as Square;
@@ -105,7 +105,7 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
     const clickedPiece = board[rowIdx][colIdx];
 
     // Only allow selecting pieces of the correct turn color AND if player has permission (not spectator or opponent)
-    const canSelect = clickedPiece && clickedPiece.color === turnColor && (playerColor === turnColor || playerColor === 'spectator');
+    const canSelect = Boolean(clickedPiece && clickedPiece.color === turnColor && playerColor === turnColor);
 
     if (canSelect) {
       setSelectedSquare(square === selectedSquare ? null : square);

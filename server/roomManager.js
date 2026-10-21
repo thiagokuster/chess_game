@@ -1,4 +1,5 @@
 import { Chess } from 'chess.js';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { sanitizeIncomingPlayer } from './security.js';
 
 // Central de Armazenamento de Salas em Memória
@@ -44,6 +45,8 @@ export class RoomManager {
         b: null
       },
       spectators: [],
+      // Resume credentials stay server-side and are never included in gameState.
+      resumeTokenHashes: { w: null, b: null },
       score: {
         w: 0,
         b: 0,
@@ -53,7 +56,8 @@ export class RoomManager {
       takebackRequestFrom: null,
       disconnectTimeout: null,
       disconnectedColor: null,
-      rematchRequestFrom: null
+      rematchRequestFrom: null,
+      result: null
     };
 
     // Determina a cor do criador (Host)
@@ -74,16 +78,18 @@ export class RoomManager {
       color: hostColor
     };
 
+    room.initialResumeToken = this.issueResumeToken(room, hostColor);
+
     this.rooms.set(roomCode, room);
     return room;
   }
 
   getRoom(roomCode) {
-    if (!roomCode) return null;
+    if (typeof roomCode !== 'string' || !roomCode) return null;
     return this.rooms.get(roomCode.toUpperCase());
   }
 
-  joinRoom(roomCode, player) {
+  joinRoom(roomCode, player, resumeToken) {
     const room = this.getRoom(roomCode);
     if (!room) {
       throw new Error('Sala não encontrada ou não existe.');
@@ -91,16 +97,10 @@ export class RoomManager {
 
     // Verifica se o jogador já está na sala (reconexão)
     if (room.players.w && room.players.w.id === player.id) {
-      room.players.w.connected = true;
-      if (player.socketId) room.players.w.socketId = player.socketId;
-      if (room.disconnectedColor === 'w') this.cancelDisconnectTimeout(room);
-      return { room, role: 'w', reconnect: true };
+      return this.reconnectPlayer(room, 'w', player, resumeToken);
     }
     if (room.players.b && room.players.b.id === player.id) {
-      room.players.b.connected = true;
-      if (player.socketId) room.players.b.socketId = player.socketId;
-      if (room.disconnectedColor === 'b') this.cancelDisconnectTimeout(room);
-      return { room, role: 'b', reconnect: true };
+      return this.reconnectPlayer(room, 'b', player, resumeToken);
     }
 
     // Acha a vaga de jogador disponível
@@ -123,19 +123,54 @@ export class RoomManager {
         connected: true,
         color: assignedRole
       };
+      const issuedResumeToken = this.issueResumeToken(room, assignedRole);
 
       // Se ambos os jogadores estão preenchidos, a partida inicia
       if (room.players.w && room.players.b && room.status === 'waiting') {
         this.startGame(room);
       }
 
-      return { room, role: assignedRole, reconnect: false };
+      return { room, role: assignedRole, reconnect: false, resumeToken: issuedResumeToken };
     } else {
       // Se a sala já tem 2 jogadores, entra como espectador
-      const spec = { id: player.id, name: player.name || 'Espectador', connected: true };
-      room.spectators.push(spec);
+      const spec = sanitizeIncomingPlayer(player);
+      room.spectators.push({
+        id: player.id,
+        socketId: player.socketId || null,
+        name: spec.name,
+        connected: true
+      });
       return { room, role: 'spectator', reconnect: false };
     }
+  }
+
+  issueResumeToken(room, color) {
+    const token = randomBytes(32).toString('hex');
+    room.resumeTokenHashes[color] = createHash('sha256').update(token).digest('hex');
+    return token;
+  }
+
+  reconnectPlayer(room, color, player, resumeToken) {
+    const existing = room.players[color];
+    const sameSocket = existing.socketId && existing.socketId === player.socketId;
+    const expectedHash = room.resumeTokenHashes[color];
+    const suppliedHash = typeof resumeToken === 'string' && /^[a-f0-9]{64}$/i.test(resumeToken)
+      ? createHash('sha256').update(resumeToken).digest('hex')
+      : null;
+    const validToken = expectedHash && suppliedHash && timingSafeEqual(
+      Buffer.from(expectedHash, 'hex'),
+      Buffer.from(suppliedHash, 'hex')
+    );
+
+    if (!sameSocket && !validToken) {
+      throw new Error('Credenciais de reconexão inválidas.');
+    }
+
+    existing.connected = true;
+    if (player.socketId) existing.socketId = player.socketId;
+    if (room.disconnectedColor === color) this.cancelDisconnectTimeout(room);
+    const nextResumeToken = sameSocket ? undefined : this.issueResumeToken(room, color);
+    return { room, role: color, reconnect: true, resumeToken: nextResumeToken };
   }
 
   startGame(room) {
@@ -150,6 +185,9 @@ export class RoomManager {
     };
     room.drawOfferFrom = null;
     room.takebackRequestFrom = null;
+    room.result = null;
+    room.rematchRequestFrom = null;
+    this.cancelDisconnectTimeout(room);
   }
 
   cancelDisconnectTimeout(room) {

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
 import { ChatMessage, GameMode, GameOverInfo, Player, RoomState } from '../../types/chess';
 import { AIService, BotDifficulty } from '../../services/aiService';
@@ -64,6 +64,7 @@ export const ActiveRoomView: React.FC<ActiveRoomViewProps> = ({
   const [isFlipped, setIsFlipped] = useState<boolean>(() => myRole === 'b');
   const [copiedCode, setCopiedCode] = useState(false);
   const [gameOverInfo, setGameOverInfo] = useState<GameOverInfo | null>(null);
+  const recordedResultKey = useRef<string | null>(null);
 
   // Sync internal chess instance with the actual incoming FEN from roomState
   useEffect(() => {
@@ -110,19 +111,23 @@ export const ActiveRoomView: React.FC<ActiveRoomViewProps> = ({
         msg = t('fiftyMoveResult');
       }
 
-      const info: GameOverInfo = { reason, winner, message: msg };
+      const info: GameOverInfo = roomState.result ?? { reason, winner, message: msg };
       setGameOverInfo(info);
+
+      const resultKey = `${roomState.code}:${info.reason}:${info.winner ?? 'draw'}:${roomState.fen}`;
+      if (recordedResultKey.current === resultKey) return;
+      recordedResultKey.current = resultKey;
       sound.victory();
 
-      // Record profile results if I am a player
-      if (myRole === 'w' || myRole === 'b') {
-        const myRes = winner === myRole ? 'win' : winner === null ? 'draw' : 'loss';
+      if (gameMode !== 'local' && (myRole === 'w' || myRole === 'b')) {
+        const myRes = info.winner === myRole ? 'win' : info.winner === null ? 'draw' : 'loss';
         ProfileService.recordGameResult(myRes);
       }
     } else {
+      recordedResultKey.current = null;
       setGameOverInfo(null);
     }
-  }, [roomState.status, chess, myRole]);
+  }, [roomState.status, roomState.result, roomState.code, roomState.fen, roomState.timeControl, roomState.turn, chess, myRole, gameMode]);
 
   // Bot move trigger
   useEffect(() => {
@@ -334,7 +339,7 @@ export const ActiveRoomView: React.FC<ActiveRoomViewProps> = ({
               // Only trigger normal socket transmission or state update
               onMakeMove(move);
             }}
-            playerColor={myRole}
+            playerColor={gameMode === 'local' ? roomState.turn : myRole}
             isFlipped={isFlipped}
             isGameActive={roomState.status === 'playing'}
             lastMove={lastMove}
@@ -411,7 +416,7 @@ export const ActiveRoomView: React.FC<ActiveRoomViewProps> = ({
       {gameOverInfo && (
         <GameOverModal
           info={gameOverInfo}
-          playerColor={myRole}
+          playerColor={gameMode === 'local' ? 'spectator' : myRole}
           onRematch={onRequestRematch}
           onLeave={onLeave}
           pgn={chess.pgn()}

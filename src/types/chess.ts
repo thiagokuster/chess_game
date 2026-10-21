@@ -52,6 +52,7 @@ export interface RoomState {
     piece: string;
     san: string;
     flags?: string;
+    promotion?: string;
   }>;
   turn: 'w' | 'b';
   timeControl: TimeControl;
@@ -66,6 +67,7 @@ export interface RoomState {
   takebackRequestFrom: PieceColor | null;
   disconnectedColor: PieceColor | null;
   rematchRequestFrom?: PieceColor | null;
+  result?: GameOverInfo | null;
 }
 
 export interface GameOverInfo {

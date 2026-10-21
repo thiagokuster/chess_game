@@ -22,6 +22,7 @@ interface MockRoom {
   drawOfferFrom: 'w' | 'b' | null;
   takebackRequestFrom: 'w' | 'b' | null;
   disconnectedColor: 'w' | 'b' | null;
+  result?: GameOverInfo | null;
 }
 
 class SocketService {
@@ -33,7 +34,10 @@ class SocketService {
   // Simulated P2P layer
   private channel: BroadcastChannel | null = null;
   private mockRooms: Map<string, MockRoom> = new Map();
-  private mockTimerInterval: NodeJS.Timeout | null = null;
+  private mockTimerInterval: ReturnType<typeof setInterval> | null = null;
+  private offlineCodes: Set<string> = new Set();
+  private offlineMode = false;
+  private readonly mockClientId = `${Date.now()}_${Math.random().toString(36).slice(2)}`;
 
   constructor() {
     if (typeof window !== 'undefined' && window.BroadcastChannel) {
@@ -48,6 +52,40 @@ class SocketService {
 
   public registerCallbacks(callbacks: ServerCallbacks) {
     this.callbacks = callbacks;
+  }
+
+  private useServer(roomCode?: string): boolean {
+    return !!this.socket?.connected && !(roomCode && this.offlineCodes.has(roomCode.toUpperCase()));
+  }
+
+  public leaveRoom(roomCode?: string): void {
+    if (roomCode && this.useServer(roomCode)) {
+      this.socket?.emit('leaveRoom', { roomCode });
+    }
+    if (roomCode && this.offlineCodes.has(roomCode.toUpperCase())) {
+      const code = roomCode.toUpperCase();
+      this.mockRooms.delete(code);
+      this.offlineCodes.delete(code);
+      try { window.localStorage.removeItem(`royale_chess_timer_lease_${code}`); } catch { /* storage is optional */ }
+    }
+    this.offlineMode = false;
+  }
+
+  private getResumeToken(playerId: string, roomCode: string): string | null {
+    try {
+      return window.localStorage.getItem(`royale_chess_resume_${playerId}_${roomCode.toUpperCase()}`);
+    } catch {
+      return null;
+    }
+  }
+
+  private saveResumeToken(playerId: string, roomCode?: string, token?: string): void {
+    if (!token || !roomCode || typeof window === 'undefined') return;
+    try {
+      window.localStorage.setItem(`royale_chess_resume_${playerId}_${roomCode.toUpperCase()}`, token);
+    } catch {
+      // Multiplayer still works for the current connection if storage is unavailable.
+    }
   }
 
   public connect(): void {
@@ -112,7 +150,8 @@ class SocketService {
       to: h.to,
       piece: h.piece,
       san: h.san,
-      flags: h.flags
+      flags: h.flags,
+      promotion: h.promotion
     }));
 
     return {
@@ -129,27 +168,65 @@ class SocketService {
       score: room.score,
       drawOfferFrom: room.drawOfferFrom,
       takebackRequestFrom: room.takebackRequestFrom,
-      disconnectedColor: room.disconnectedColor
+      disconnectedColor: room.disconnectedColor,
+      result: room.result ?? null
     };
   }
 
   private broadcastP2P(type: string, payload: unknown) {
-    if (this.channel) {
+    if (this.channel && !this.offlineMode) {
       this.channel.postMessage({ type, payload });
     }
   }
 
   private handleP2PMessage(data: { type: string; payload: any }) {
+    if (this.offlineMode) return;
     const { type, payload } = data;
 
-    if (type === 'P2P_GAME_STATE' && this.callbacks.onGameState) {
-      this.callbacks.onGameState(payload);
+    if (type === 'P2P_GAME_STATE') {
+      this.syncMockRoom(payload);
+      this.startMockTimer();
+      this.callbacks.onGameState?.(payload);
     } else if (type === 'P2P_CHAT_MESSAGE' && this.callbacks.onChatMessage) {
       this.callbacks.onChatMessage(payload);
     } else if (type === 'P2P_GAME_OVER' && this.callbacks.onGameOver) {
       this.callbacks.onGameOver(payload);
     } else if (type === 'P2P_TIMERS_UPDATE' && this.callbacks.onTimersUpdate) {
-      this.callbacks.onTimersUpdate(payload);
+      const room = this.mockRooms.get(payload?.roomCode);
+      if (room && payload?.timers) room.timers = payload.timers;
+      this.callbacks.onTimersUpdate(payload?.timers ?? payload);
+    }
+  }
+
+  private syncMockRoom(state: RoomState): void {
+    if (!state?.code) return;
+    const chess = new Chess();
+    try {
+      for (const move of state.history ?? []) {
+        chess.move({ from: move.from, to: move.to, promotion: move.promotion });
+      }
+      if (chess.fen() !== state.fen) chess.load(state.fen);
+    } catch {
+      try { chess.load(state.fen); } catch { return; }
+    }
+
+    const previous = this.mockRooms.get(state.code);
+    this.mockRooms.set(state.code, {
+      code: state.code,
+      status: state.status,
+      chess,
+      timeControlMinutes: state.timeControl,
+      timers: { ...state.timers },
+      players: state.players,
+      spectators: state.spectators,
+      score: state.score,
+      drawOfferFrom: state.drawOfferFrom,
+      takebackRequestFrom: state.takebackRequestFrom,
+      disconnectedColor: state.disconnectedColor,
+      result: state.result ?? null
+    });
+    if (previous?.status === 'playing' && state.status !== 'playing') {
+      try { window.localStorage.removeItem(`royale_chess_timer_lease_${state.code}`); } catch { /* storage is optional */ }
     }
   }
 
@@ -158,10 +235,15 @@ class SocketService {
   public createRoom(
     player: Player,
     config: { timeControl?: number; preferredColor?: 'w' | 'b' | 'random' },
-    callback: (res: { success: boolean; roomCode?: string; role?: 'w' | 'b'; error?: string }) => void
+    callback: (res: { success: boolean; roomCode?: string; role?: 'w' | 'b'; error?: string; resumeToken?: string }) => void,
+    opts?: { offline?: boolean }
   ): void {
-    if (this.socket && this.socket.connected) {
-      this.socket.emit('createRoom', { player, config }, callback);
+    if (!opts?.offline && this.socket && this.socket.connected) {
+      this.offlineMode = false;
+      this.socket?.emit('createRoom', { player, config }, (res: { success: boolean; roomCode?: string; resumeToken?: string }) => {
+        if (res.success) this.saveResumeToken(player.id, res.roomCode, res.resumeToken);
+        callback(res);
+      });
     } else {
       // Fallback P2P / In Memory Mode
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -169,6 +251,8 @@ class SocketService {
       for (let i = 0; i < 6; i++) {
         code += chars.charAt(Math.floor(Math.random() * chars.length));
       }
+      this.offlineMode = !!opts?.offline;
+      if (opts?.offline) this.offlineCodes.add(code);
 
       const timeMinutes = config.timeControl ?? 10;
       let hostColor: 'w' | 'b' = (config.preferredColor === 'random' || !config.preferredColor) 
@@ -199,17 +283,20 @@ class SocketService {
       if (this.callbacks.onGameState) this.callbacks.onGameState(rState);
       this.broadcastP2P('P2P_GAME_STATE', rState);
 
-      this.startMockTimer(code);
+      this.startMockTimer();
     }
   }
 
   public joinRoom(
     roomCode: string,
     player: Player,
-    callback: (res: { success: boolean; roomCode?: string; role?: string; reconnect?: boolean; error?: string }) => void
+    callback: (res: { success: boolean; roomCode?: string; role?: string; reconnect?: boolean; error?: string; resumeToken?: string }) => void
   ): void {
-    if (this.socket && this.socket.connected) {
-      this.socket.emit('joinRoom', { roomCode, player }, callback);
+    if (this.useServer(roomCode)) {
+      this.socket?.emit('joinRoom', { roomCode, player, resumeToken: this.getResumeToken(player.id, roomCode) }, (res: { success: boolean; roomCode?: string; resumeToken?: string }) => {
+        if (res.success) this.saveResumeToken(player.id, res.roomCode, res.resumeToken);
+        callback(res);
+      });
     } else {
       const code = roomCode.toUpperCase();
       const room = this.mockRooms.get(code);
@@ -259,6 +346,7 @@ class SocketService {
       const rState = this.toRoomState(room);
       if (this.callbacks.onGameState) this.callbacks.onGameState(rState);
       this.broadcastP2P('P2P_GAME_STATE', rState);
+      this.startMockTimer();
 
       const sysMsg: ChatMessage = {
         id: 'sys_' + Date.now(),
@@ -277,8 +365,8 @@ class SocketService {
     move: { from: string; to: string; promotion?: string },
     callback?: (res: { success: boolean; error?: string }) => void
   ): void {
-    if (this.socket && this.socket.connected) {
-      this.socket.emit('makeMove', { roomCode, move }, callback);
+    if (this.useServer(roomCode)) {
+      this.socket?.emit('makeMove', { roomCode, move }, callback);
     } else {
       const code = roomCode.toUpperCase();
       const room = this.mockRooms.get(code);
@@ -332,6 +420,7 @@ class SocketService {
           }
 
           const gameOverInfo: GameOverInfo = { reason, winner, message: msg };
+          room.result = gameOverInfo;
           if (this.callbacks.onGameOver) this.callbacks.onGameOver(gameOverInfo);
           this.broadcastP2P('P2P_GAME_OVER', gameOverInfo);
         }
@@ -347,8 +436,8 @@ class SocketService {
   }
 
   public sendMessage(roomCode: string, text: string, sender: string): void {
-    if (this.socket && this.socket.connected) {
-      this.socket.emit('sendMessage', { roomCode, text, sender });
+    if (this.useServer(roomCode)) {
+      this.socket?.emit('sendMessage', { roomCode, text, sender });
     } else {
       const msg: ChatMessage = {
         id: 'msg_' + Date.now(),
@@ -363,8 +452,8 @@ class SocketService {
   }
 
   public requestTakeback(roomCode: string, requesterColor: 'w' | 'b'): void {
-    if (this.socket && this.socket.connected) {
-      this.socket.emit('requestTakeback', { roomCode });
+    if (this.useServer(roomCode)) {
+      this.socket?.emit('requestTakeback', { roomCode, color: requesterColor });
     } else {
       const code = roomCode.toUpperCase();
       const room = this.mockRooms.get(code);
@@ -388,8 +477,8 @@ class SocketService {
   }
 
   public respondTakeback(roomCode: string, accepted: boolean): void {
-    if (this.socket && this.socket.connected) {
-      this.socket.emit('respondTakeback', { roomCode, accepted });
+    if (this.useServer(roomCode)) {
+      this.socket?.emit('respondTakeback', { roomCode, accepted });
     } else {
       const code = roomCode.toUpperCase();
       const room = this.mockRooms.get(code);
@@ -422,8 +511,8 @@ class SocketService {
   }
 
   public offerDraw(roomCode: string, offererColor: 'w' | 'b'): void {
-    if (this.socket && this.socket.connected) {
-      this.socket.emit('offerDraw', { roomCode });
+    if (this.useServer(roomCode)) {
+      this.socket?.emit('offerDraw', { roomCode, color: offererColor });
     } else {
       const code = roomCode.toUpperCase();
       const room = this.mockRooms.get(code);
@@ -447,8 +536,8 @@ class SocketService {
   }
 
   public respondDraw(roomCode: string, accepted: boolean): void {
-    if (this.socket && this.socket.connected) {
-      this.socket.emit('respondDraw', { roomCode, accepted });
+    if (this.useServer(roomCode)) {
+      this.socket?.emit('respondDraw', { roomCode, accepted });
     } else {
       const code = roomCode.toUpperCase();
       const room = this.mockRooms.get(code);
@@ -464,6 +553,7 @@ class SocketService {
           winner: null,
           message: 'Partida encerrada em empate por acordo.'
         };
+        room.result = info;
         if (this.callbacks.onGameOver) this.callbacks.onGameOver(info);
         this.broadcastP2P('P2P_GAME_OVER', info);
       }
@@ -485,8 +575,8 @@ class SocketService {
   }
 
   public resignGame(roomCode: string, ressignerColor: 'w' | 'b'): void {
-    if (this.socket && this.socket.connected) {
-      this.socket.emit('resignGame', { roomCode });
+    if (this.useServer(roomCode)) {
+      this.socket?.emit('resignGame', { roomCode, color: ressignerColor });
     } else {
       const code = roomCode.toUpperCase();
       const room = this.mockRooms.get(code);
@@ -502,6 +592,7 @@ class SocketService {
         winner: winnerColor,
         message: `${ressignerColor === 'w' ? 'Brancas' : 'Pretas'} abandonaram. ${winnerColor === 'w' ? 'Brancas' : 'Pretas'} vencem!`
       };
+      room.result = info;
       if (this.callbacks.onGameOver) this.callbacks.onGameOver(info);
       this.broadcastP2P('P2P_GAME_OVER', info);
 
@@ -511,20 +602,23 @@ class SocketService {
     }
   }
 
-  public requestRematch(roomCode: string): void {
-    if (this.socket && this.socket.connected) {
-      this.socket.emit('requestRematch', { roomCode });
+  public requestRematch(roomCode: string, requesterColor?: 'w' | 'b'): void {
+    if (this.useServer(roomCode)) {
+      this.socket?.emit('requestRematch', { roomCode, color: requesterColor });
     } else {
       const code = roomCode.toUpperCase();
       const room = this.mockRooms.get(code);
       if (!room || room.status !== 'finished') return;
 
-      const temp = room.players.w;
-      room.players.w = room.players.b;
-      room.players.b = temp;
-      if (room.players.w) room.players.w.color = 'w';
-      if (room.players.b) room.players.b.color = 'b';
+      if (!this.offlineCodes.has(code)) {
+        const temp = room.players.w;
+        room.players.w = room.players.b;
+        room.players.b = temp;
+        if (room.players.w) room.players.w.color = 'w';
+        if (room.players.b) room.players.b.color = 'b';
+      }
 
+      room.result = null;
       room.status = 'playing';
       room.chess.reset();
       const timeSecs = room.timeControlMinutes * 60;
@@ -546,12 +640,24 @@ class SocketService {
     }
   }
 
-  private startMockTimer(code: string) {
+  private startMockTimer() {
     if (this.mockTimerInterval) return;
     this.mockTimerInterval = setInterval(() => {
-      const room = this.mockRooms.get(code);
-      if (room && room.status === 'playing' && room.timers.lastTimestamp && room.timeControlMinutes > 0) {
+      for (const room of this.mockRooms.values()) {
+        if (room.status !== 'playing' || !room.timers.lastTimestamp || room.timeControlMinutes <= 0) continue;
+
         const now = Date.now();
+        const leaseKey = `royale_chess_timer_lease_${room.code}`;
+        try {
+          const lease = JSON.parse(window.localStorage.getItem(leaseKey) || 'null') as { owner?: string; expires?: number } | null;
+          if (lease && lease.owner !== this.mockClientId && (lease.expires ?? 0) > now) continue;
+          window.localStorage.setItem(leaseKey, JSON.stringify({ owner: this.mockClientId, expires: now + 2500 }));
+          const confirmedLease = JSON.parse(window.localStorage.getItem(leaseKey) || 'null') as { owner?: string } | null;
+          if (confirmedLease?.owner !== this.mockClientId) continue;
+        } catch {
+          // If storage is unavailable, this tab still keeps its own fallback clock running.
+        }
+
         const elapsed = (now - room.timers.lastTimestamp) / 1000;
         room.timers.lastTimestamp = now;
 
@@ -561,6 +667,7 @@ class SocketService {
         if (room.timers[activeColor] <= 0) {
           room.timers[activeColor] = 0;
           room.status = 'finished';
+          room.timers.lastTimestamp = null;
           const winnerColor = activeColor === 'w' ? 'b' : 'w';
           if (winnerColor === 'w') room.score.w += 1;
           else room.score.b += 1;
@@ -578,7 +685,7 @@ class SocketService {
         }
 
         if (this.callbacks.onTimersUpdate) this.callbacks.onTimersUpdate(room.timers);
-        this.broadcastP2P('P2P_TIMERS_UPDATE', room.timers);
+        this.broadcastP2P('P2P_TIMERS_UPDATE', { roomCode: room.code, timers: room.timers });
       }
     }, 1000);
   }

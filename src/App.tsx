@@ -55,9 +55,6 @@ export default function App() {
           return [...prev, msg];
         });
       },
-      onGameOver: () => {
-        sound.victory();
-      },
       onTimersUpdate: (updatedTimers) => {
         setRoomState((prev) => {
           if (!prev) return null;
@@ -163,7 +160,7 @@ export default function App() {
           }
         });
       }
-    });
+    }, { offline: true });
   };
 
   const handleStartLocalGame = (timeControl: TimeControl) => {
@@ -194,7 +191,7 @@ export default function App() {
           }
         });
       }
-    });
+    }, { offline: true });
   };
 
   // --- Active Room Handlers ---
@@ -225,7 +222,7 @@ export default function App() {
 
   const handleRequestTakeback = () => {
     if (!roomState || myRole === 'spectator') return;
-    socketService.requestTakeback(roomState.code, myRole);
+    socketService.requestTakeback(roomState.code, gameMode === 'local' ? roomState.turn : myRole);
   };
 
   const handleRespondTakeback = (accepted: boolean) => {
@@ -235,7 +232,7 @@ export default function App() {
 
   const handleOfferDraw = () => {
     if (!roomState || myRole === 'spectator') return;
-    socketService.offerDraw(roomState.code, myRole);
+    socketService.offerDraw(roomState.code, gameMode === 'local' ? roomState.turn : myRole);
   };
 
   const handleRespondDraw = (accepted: boolean) => {
@@ -245,16 +242,17 @@ export default function App() {
 
   const handleResign = () => {
     if (!roomState || myRole === 'spectator') return;
-    socketService.resignGame(roomState.code, myRole);
+    socketService.resignGame(roomState.code, gameMode === 'local' ? roomState.turn : myRole);
   };
 
   const handleRequestRematch = () => {
     if (!roomState) return;
-    socketService.requestRematch(roomState.code);
+    socketService.requestRematch(roomState.code, gameMode === 'local' ? roomState.turn : myRole === 'spectator' ? undefined : myRole);
   };
 
   const handleLeaveRoom = () => {
     sound.notify();
+    socketService.leaveRoom(roomState?.code);
     setCurrentView('lobby');
     setRoomState(null);
   };
