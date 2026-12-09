@@ -71,6 +71,8 @@ export const ActiveRoomView: React.FC<ActiveRoomViewProps> = ({
   const [sideOpen, setSideOpen] = useState(false);
   const webglOk = useMemo(() => detectWebGL(), []);
   const recordedResultKey = useRef<string | null>(null);
+  const announcedStart = useRef(false);
+  const lastTickSecond = useRef<number | null>(null);
 
   useEffect(() => {
     try {
@@ -121,7 +123,9 @@ export const ActiveRoomView: React.FC<ActiveRoomViewProps> = ({
       const resultKey = `${roomState.code}:${info.reason}:${info.winner ?? 'draw'}:${roomState.fen}`;
       if (recordedResultKey.current === resultKey) return;
       recordedResultKey.current = resultKey;
-      sound.victory();
+      if (info.winner == null) sound.draw();
+      else if (gameMode === 'local' || myRole === 'spectator' || info.winner === myRole) sound.victory();
+      else sound.defeat();
 
       if (gameMode !== 'local' && (myRole === 'w' || myRole === 'b')) {
         const myRes = info.winner === myRole ? 'win' : info.winner === null ? 'draw' : 'loss';
@@ -134,13 +138,38 @@ export const ActiveRoomView: React.FC<ActiveRoomViewProps> = ({
   }, [roomState.status, roomState.result, roomState.code, roomState.fen, roomState.timeControl, roomState.turn, chess, myRole, gameMode, t]);
 
   useEffect(() => {
+    if (roomState.status === 'playing' && !announcedStart.current) {
+      announcedStart.current = true;
+      sound.gameStart();
+    }
+  }, [roomState.status]);
+
+  useEffect(() => {
+    if (roomState.drawOfferFrom && roomState.drawOfferFrom !== myRole && myRole !== 'spectator') {
+      sound.drawOffer();
+    }
+  }, [roomState.drawOfferFrom, myRole]);
+
+  useEffect(() => {
+    if (roomState.status !== 'playing' || roomState.timeControl <= 0) {
+      lastTickSecond.current = null;
+      return;
+    }
+    const secs = Math.ceil(roomState.timers[roomState.turn]);
+    if (secs <= 0 || secs > 10) {
+      lastTickSecond.current = null;
+      return;
+    }
+    if (lastTickSecond.current === secs) return;
+    lastTickSecond.current = secs;
+    sound.tick();
+  }, [roomState.status, roomState.timeControl, roomState.turn, roomState.timers]);
+
+  useEffect(() => {
     if (gameMode === 'bot' && roomState.status === 'playing' && roomState.turn === botColor) {
       const timer = setTimeout(() => {
         const bestMove = AIService.getBestMove(chess, botDifficulty);
-        if (bestMove) {
-          sound.move();
-          onMakeMove(bestMove);
-        }
+        if (bestMove) onMakeMove(bestMove);
       }, 500);
       return () => clearTimeout(timer);
     }

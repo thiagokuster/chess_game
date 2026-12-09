@@ -230,8 +230,12 @@ export function PiecesLayer({
         captureUid: tracked.captured?.uid
       };
       lastAnimKey.current = moveKey;
-      sound.move();
-      if (tracked.captured) sound.capture();
+      const lastVerbose = chess.history({ verbose: true }).at(-1);
+      if (tracked.rook) sound.castle();
+      else if (lastVerbose?.promotion) sound.promote();
+      else if (tracked.captured) sound.capture();
+      else sound.move();
+      if (chess.isCheck()) sound.check();
     }
 
     const keepCapture =

@@ -13,6 +13,7 @@ import {
   LocateFixed
 } from 'lucide-react';
 import { useI18n } from '../../services/i18n';
+import { AudioMixerButton } from './AudioPanel';
 
 interface ControlsPanelProps {
   onTakeback: () => void;
@@ -168,6 +169,7 @@ export const ControlsPanel: React.FC<ControlsPanelProps> = ({
           )}
           <Tip label={soundLabel} />
         </button>
+        <AudioMixerButton className={btn} />
         <button type="button" onClick={onLeave} className={btn} title={t('backToLobby')} aria-label={t('backToLobby')}>
           <ArrowLeft className="w-3.5 h-3.5" />
           <span className="hidden md:inline">{t('lobby')}</span>

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Chess, Square } from 'chess.js';
 import { PieceColor } from '../types/chess';
 import { FILES, RANKS } from './coords';
+import { sound } from '../services/soundService';
 
 export interface PromotionState {
   from: string;
@@ -76,7 +77,10 @@ export function useBoardInteraction({
     if (!canControlTurn || promotionState) return false;
     const movesNow = chess.moves({ square: from, verbose: true });
     const matchMoves = movesNow.filter((m) => m.to === to);
-    if (matchMoves.length === 0) return false;
+    if (matchMoves.length === 0) {
+      if (from !== to) sound.illegal();
+      return false;
+    }
 
     if (matchMoves.some((m) => m.promotion)) {
       const colIdx = FILES.indexOf(from[0] as (typeof FILES)[number]);

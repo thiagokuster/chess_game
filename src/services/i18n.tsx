@@ -319,6 +319,18 @@ const messages = {
     soundEffects: {
         'pt-BR': 'Efeitos sonoros', en: 'Sound effects', es: 'Efectos de sonido', 'zh-CN': '音效', hi: 'ध्वनि प्रभाव', ar: 'المؤثرات الصوتية'
     },
+    audioPanel: {
+        'pt-BR': 'Áudio', en: 'Audio', es: 'Audio', 'zh-CN': '音频', hi: 'ऑडियो', ar: 'الصوت'
+    },
+    audioSfx: {
+        'pt-BR': 'Efeitos', en: 'Effects', es: 'Efectos', 'zh-CN': '效果', hi: 'प्रभाव', ar: 'المؤثرات'
+    },
+    audioAmbient: {
+        'pt-BR': 'Ambiente', en: 'Ambience', es: 'Ambiente', 'zh-CN': '环境', hi: 'वातावरण', ar: 'الأجواء'
+    },
+    audioMusic: {
+        'pt-BR': 'Música', en: 'Music', es: 'Música', 'zh-CN': '音乐', hi: 'संगीत', ar: 'الموسيقى'
+    },
     waitingForColor: {
         'pt-BR': 'Aguardando {color}...', en: 'Waiting for {color}...', es: 'Esperando a {color}...', 'zh-CN': '正在等待{color}……', hi: '{color} की प्रतीक्षा है...', ar: 'بانتظار {color}...'
     },

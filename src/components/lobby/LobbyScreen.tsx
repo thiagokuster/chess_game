@@ -15,6 +15,7 @@ import { FolderTabs, LobbyTab } from './desk/FolderTabs';
 import { IdBadge } from './desk/IdBadge';
 import { ReportPad } from './desk/ReportPad';
 import { RoomSheet } from './desk/RoomSheet';
+import { AudioMixerButton } from '../chess/AudioPanel';
 
 interface LobbyScreenProps {
   onStartOnlineRoom: (config: { timeControl: TimeControl; preferredColor: PlayerColorPreference }) => void;
@@ -114,6 +115,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
           >
             {soundEnabled ? <Volume2 className="w-4 h-4 text-emerald-300" aria-hidden="true" /> : <VolumeX className="w-4 h-4" aria-hidden="true" />}
           </button>
+          <AudioMixerButton className="rc-pen-btn" />
           <IdBadge profile={profile} onOpen={() => setShowProfileModal(true)} />
         </div>
       </header>
