@@ -1,0 +1,10 @@
+Chess piece models derived from "RetroPC Chess"
+by dark_igorek (https://sketchfab.com/dark_igorek)
+https://sketchfab.com/3d-models/retropc-chess-31e657b251b546e69e6ae312fc0bf66a
+License: CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/)
+
+One mesh per piece type and color. The source chessboard was not used.
+Pieces are grounded, centered, and scaled to 1 unit tall. Textures resized to 1024 WebP.
+A −90° yaw maps the source layout (white on +X) onto this board (white faces −Z).
+
+The playable board in the game is separate and is not this model.

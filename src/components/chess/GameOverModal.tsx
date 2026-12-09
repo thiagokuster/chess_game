@@ -37,7 +37,8 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({ info, playerColor,
         confetti({
           particleCount: isWinner ? 100 : 50,
           spread: 70,
-          origin: { y: 0.6 }
+          origin: { y: 0.6 },
+          colors: ['#c9a45c', '#8c6a3c', '#e8dcc8', '#d4783c']
         });
       } catch (e) {
         console.warn('Confetti fail', e);
@@ -45,51 +46,45 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({ info, playerColor,
     }
   }, [isWinner, isDraw]);
 
-  // Determine elegant title & icon
   const renderHeader = () => {
     if (isDraw) {
       return (
         <>
-          <div className="w-16 h-16 rounded-full bg-amber-500/20 border-2 border-amber-500/40 flex items-center justify-center text-amber-400 mb-3 mx-auto shadow-lg shadow-amber-500/10">
+          <div className="w-16 h-16 rounded-full bg-[var(--rc-bronze)]/20 border border-[var(--rc-gold)]/40 flex items-center justify-center text-[var(--rc-gold)] mb-3 mx-auto">
             <Handshake className="w-8 h-8" />
           </div>
-          <h2 className="text-2xl font-black text-slate-100 tracking-wide uppercase">{t('gameDrawn')}</h2>
+          <h2 className="font-display text-2xl text-[var(--rc-ivory)] tracking-wide uppercase">{t('gameDrawn')}</h2>
         </>
       );
     }
-
     if (isWinner) {
       return (
         <>
-          <div className="w-16 h-16 rounded-full bg-emerald-500/20 border-2 border-emerald-500/40 flex items-center justify-center text-emerald-400 mb-3 mx-auto shadow-lg shadow-emerald-500/10">
+          <div className="w-16 h-16 rounded-full bg-emerald-500/15 border border-emerald-500/35 flex items-center justify-center text-emerald-400 mb-3 mx-auto">
             <Trophy className="w-8 h-8 animate-bounce" />
           </div>
-          <h2 className="text-2xl font-black text-emerald-400 tracking-wide uppercase">{t('youWon')}</h2>
+          <h2 className="font-display text-2xl text-emerald-400 tracking-wide uppercase">{t('youWon')}</h2>
         </>
       );
     }
-
-    // Spectator view
     if (playerColor === 'spectator') {
       return (
         <>
-          <div className="w-16 h-16 rounded-full bg-indigo-500/20 border-2 border-indigo-500/40 flex items-center justify-center text-indigo-400 mb-3 mx-auto">
+          <div className="w-16 h-16 rounded-full bg-[var(--rc-bronze)]/20 border border-[var(--rc-gold)]/40 flex items-center justify-center text-[var(--rc-gold)] mb-3 mx-auto">
             <Trophy className="w-8 h-8" />
           </div>
-          <h2 className="text-2xl font-black text-slate-100 tracking-wide uppercase">
+          <h2 className="font-display text-2xl text-[var(--rc-ivory)] tracking-wide uppercase">
             {t('winnerColor').replace('{color}', winningColor)}
           </h2>
         </>
       );
     }
-
-    // Defeat
     return (
       <>
-        <div className="w-16 h-16 rounded-full bg-rose-500/20 border-2 border-rose-500/40 flex items-center justify-center text-rose-400 mb-3 mx-auto">
+        <div className="w-16 h-16 rounded-full bg-rose-500/15 border border-rose-500/35 flex items-center justify-center text-rose-400 mb-3 mx-auto">
           <AlertTriangle className="w-8 h-8" />
         </div>
-        <h2 className="text-2xl font-black text-rose-400 tracking-wide uppercase">{t('youLost')}</h2>
+        <h2 className="font-display text-2xl text-rose-400 tracking-wide uppercase">{t('youLost')}</h2>
       </>
     );
   };
@@ -105,34 +100,30 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({ info, playerColor,
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-300">
-      <div className="bg-slate-900 border border-slate-800 w-full max-w-md rounded-2xl p-6 text-center shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--rc-overlay)] backdrop-blur-md animate-in fade-in duration-300">
+      <div className="rc-hud-panel w-full max-w-md rounded-2xl p-6 text-center border-[var(--rc-gold)]/30">
         {renderHeader()}
-
-        <p className="text-sm font-medium text-slate-300 mt-2 mb-6 px-2">{resultMessage}</p>
-
-        {/* Action Controls */}
+        <div className="rc-gold-rule my-4 mx-auto max-w-[200px]" />
+        <p className="text-sm font-medium text-[var(--rc-text-muted)] mb-6 px-2">{resultMessage}</p>
         <div className="space-y-3">
           <button
             onClick={onRematch}
-            className="w-full flex items-center justify-center gap-2 py-3 px-4 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl transition-transform active:scale-98 shadow-lg shadow-indigo-600/20"
+            className="w-full flex items-center justify-center gap-2 py-3 px-4 bg-[var(--rc-bronze)]/80 hover:bg-[var(--rc-bronze)] text-[var(--rc-ivory)] font-bold rounded-xl border border-[var(--rc-gold)]/30 transition-transform active:scale-[0.98]"
           >
             <RotateCw className="w-5 h-5" />
             <span>{t('rematch')}</span>
           </button>
-
           <div className="grid grid-cols-2 gap-3">
             <button
               onClick={handleDownloadPgn}
-              className="flex items-center justify-center gap-2 py-2.5 px-3 bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold rounded-xl border border-slate-700 transition-all"
+              className="flex items-center justify-center gap-2 py-2.5 px-3 bg-black/35 hover:bg-black/50 text-[var(--rc-ivory)] font-semibold rounded-xl border border-[var(--rc-border)] transition-all"
             >
               <Download className="w-4 h-4" />
               <span className="text-xs">{t('downloadPgn')}</span>
             </button>
-
             <button
               onClick={onLeave}
-              className="flex items-center justify-center gap-2 py-2.5 px-3 bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold rounded-xl border border-slate-700 transition-all"
+              className="flex items-center justify-center gap-2 py-2.5 px-3 bg-black/35 hover:bg-black/50 text-[var(--rc-ivory)] font-semibold rounded-xl border border-[var(--rc-border)] transition-all"
             >
               <ArrowLeft className="w-4 h-4" />
               <span className="text-xs">{t('backToLobby')}</span>

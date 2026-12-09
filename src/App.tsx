@@ -200,15 +200,8 @@ export default function App() {
     if (!roomState) return;
 
     if (gameMode === 'local') {
-      // In local mode, we temporarily adopt the ID of whichever player's turn it is so SocketService authorises the move!
-      const turnColor = roomState.turn;
-      const activeP = roomState.players[turnColor];
-      if (activeP) {
-        // Proxy move
-        socketService.joinRoom(roomState.code, activeP, () => {
-          socketService.makeMove(roomState.code, move);
-        });
-      }
+      // Offline mock does not gate by socket identity — just submit the turn's move.
+      socketService.makeMove(roomState.code, move);
     } else {
       socketService.makeMove(roomState.code, move);
     }

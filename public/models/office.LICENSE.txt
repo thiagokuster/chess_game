@@ -1,0 +1,8 @@
+Isometric office
+by Companion_Cube (https://sketchfab.com/Companion_Cube)
+https://sketchfab.com/3d-models/isometric-office-d31464eed8044190911b221648aca432
+License: CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/)
+
+The playable chessboard is not part of this model. It sits in the cleared center of the room.
+Door handles were removed and textures resized to 1024 WebP for the MX450.
+Furniture that overlapped the board footprint was omitted.

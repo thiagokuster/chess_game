@@ -208,12 +208,6 @@ const messages = {
     games: {
         'pt-BR': 'partidas', en: 'games', es: 'partidas', 'zh-CN': '局', hi: 'खेल', ar: 'مباريات'
     },
-    tip: {
-        'pt-BR': 'Dica:', en: 'Tip:', es: 'Consejo:', 'zh-CN': '提示：', hi: 'सुझाव:', ar: 'نصيحة:'
-    },
-    localMultiplayerTip: {
-        'pt-BR': 'Abra duas janelas do navegador lado a lado para testar uma partida usando o mesmo código.', en: 'Open two browser windows side by side to try a game with the same room code.', es: 'Abre dos ventanas del navegador para probar una partida con el mismo código.', 'zh-CN': '并排打开两个浏览器窗口，使用同一房间代码测试对局。', hi: 'एक ही कमरे के कोड से खेल आज़माने के लिए ब्राउज़र की दो विंडो खोलें।', ar: 'افتح نافذتين للمتصفح جنبًا إلى جنب لتجربة مباراة باستخدام رمز الغرفة نفسه.'
-    },
     footer: {
         'pt-BR': 'Desenvolvido com React, Tailwind CSS e Socket.IO • Regras oficiais completas', en: 'Built with React, Tailwind CSS, and Socket.IO • Full official chess rules', es: 'Creado con React, Tailwind CSS y Socket.IO • Reglas oficiales completas', 'zh-CN': '基于 React、Tailwind CSS 和 Socket.IO 构建 • 完整支持国际象棋规则', hi: 'React, Tailwind CSS और Socket.IO से निर्मित • शतरंज के सभी आधिकारिक नियम', ar: 'مبني باستخدام React وTailwind CSS وSocket.IO • قواعد شطرنج رسمية كاملة'
     },
@@ -300,6 +294,24 @@ const messages = {
     },
     flipBoard: {
         'pt-BR': 'Inverter tabuleiro', en: 'Flip board', es: 'Girar tablero', 'zh-CN': '翻转棋盘', hi: 'बोर्ड पलटें', ar: 'اقلب الرقعة'
+    },
+    orbitMode: {
+        'pt-BR': 'Modo órbita (arrastar para girar)', en: 'Orbit mode (drag to rotate)', es: 'Modo órbita (arrastrar para girar)', 'zh-CN': '环视模式（拖动旋转）', hi: 'ऑर्बिट मोड (घुमाएँ)', ar: 'وضع المدار (اسحب للتدوير)'
+    },
+    orbitModeHint: {
+        'pt-BR': 'Órbita ativa — arraste para girar a câmera', en: 'Orbit on — drag to rotate the camera', es: 'Órbita activa — arrastra para girar', 'zh-CN': '环视已开启 — 拖动旋转镜头', hi: 'ऑर्बिट चालू — कैमरा घुमाएँ', ar: 'المدار مفعّل — اسحب لتدوير الكاميرا'
+    },
+    orbitHintDesktop: {
+        'pt-BR': 'Botão direito: girar câmera', en: 'Right-click: orbit camera', es: 'Clic derecho: orbitar cámara', 'zh-CN': '右键：旋转镜头', hi: 'दायाँ क्लिक: कैमरा घुमाएँ', ar: 'زر أيمن: تدوير الكاميرا'
+    },
+    resetCamera: {
+        'pt-BR': 'Resetar câmera', en: 'Reset camera', es: 'Restablecer cámara', 'zh-CN': '重置镜头', hi: 'कैमरा रीसेट', ar: 'إعادة ضبط الكاميرا'
+    },
+    topView: {
+        'pt-BR': 'Vista de cima', en: 'Top view', es: 'Vista desde arriba', 'zh-CN': '俯视', hi: 'ऊपर से दृश्य', ar: 'منظر علوي'
+    },
+    boardFocus: {
+        'pt-BR': 'Foco no tabuleiro', en: 'Focus on the board', es: 'Enfoque en el tablero', 'zh-CN': '聚焦棋盘', hi: 'बोर्ड पर फ़ोकस', ar: 'تركيز على الرقعة'
     },
     lobby: {
         'pt-BR': 'Lobby', en: 'Lobby', es: 'Sala', 'zh-CN': '大厅', hi: 'लॉबी', ar: 'الردهة'

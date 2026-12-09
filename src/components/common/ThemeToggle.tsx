@@ -27,11 +27,11 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({ className = '', showLa
     <button
       type="button"
       onClick={handleClick}
-      className={`p-2 rounded-xl bg-[var(--rc-surface)] hover:opacity-90 text-[var(--rc-text-muted)] hover:text-[var(--rc-text)] border border-[var(--rc-border)] transition-all ${className}`}
+      className={`p-1.5 rounded-lg bg-transparent hover:opacity-90 text-[var(--rc-text-muted)] hover:text-[var(--rc-ivory)] transition-all ${className}`}
       title={t('themeChange')}
     >
       <div className="flex items-center gap-1.5">
-        <Icon className="w-4 h-4 text-indigo-400" />
+        <Icon className="w-3.5 h-3.5 text-[var(--rc-gold)]" />
         {showLabel && <span className="text-xs font-semibold hidden md:inline">{t('theme')}</span>}
       </div>
     </button>

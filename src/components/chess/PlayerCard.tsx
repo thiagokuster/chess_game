@@ -28,13 +28,11 @@ export const PlayerCard: React.FC<PlayerCardProps> = ({
   const isWhite = color === 'w';
   const isChessEngine = player?.id.startsWith('bot_engine_') ?? false;
 
-  // Format timer
   const formatTime = (secs: number) => {
     if (secs <= 0) return '00:00';
     const m = Math.floor(secs / 60);
     const s = Math.floor(secs % 60);
     const tenths = Math.floor((secs % 1) * 10);
-
     if (m === 0 && s < 10 && timeControlMinutes > 0) {
       return `0${s}.${tenths}s`;
     }
@@ -45,82 +43,72 @@ export const PlayerCard: React.FC<PlayerCardProps> = ({
 
   return (
     <div
-      className={`flex flex-col sm:flex-row items-start sm:items-center justify-between p-3 rounded-xl border transition-all duration-300 ${isTurn
-        ? 'bg-[var(--rc-surface)] border-indigo-500/60 shadow-lg shadow-indigo-500/10'
-        : 'bg-[var(--rc-surface)]/80 border-[var(--rc-border)]'
-        }`}
+      className={`rc-hud-panel flex items-center justify-between gap-2 p-2 rounded-lg transition-all duration-300 ${
+        isTurn ? 'border-[var(--rc-gold)]/45' : ''
+      }`}
     >
-      <div className="flex items-center gap-3">
-        {/* Avatar badge */}
-        <div className="relative">
-          <div className={isTurn ? 'scale-105 ring-2 ring-indigo-500/50 rounded-xl' : ''}>
+      <div className="flex items-center gap-2 min-w-0">
+        <div className="relative shrink-0 scale-90 origin-left">
+          <div className={isTurn ? 'ring-1 ring-[var(--rc-gold)]/45 rounded-lg' : ''}>
             {player ? (
               <AvatarDisplay avatar={player.avatar} avatarImage={player.avatarImage} />
             ) : (
-              <AvatarDisplay avatar="pawn" avatarImage={null} className="w-12 h-12 rounded-xl opacity-40" />
+              <AvatarDisplay avatar="pawn" avatarImage={null} className="w-10 h-10 rounded-lg opacity-40" />
             )}
           </div>
-
-          {/* Color Indicator mini circle */}
           <div
-            className={`absolute -bottom-1 -right-1 w-4 h-4 rounded-full border-2 border-slate-900 shadow-sm ${isWhite ? 'bg-white' : 'bg-slate-950'
-              }`}
+            className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border border-[#1a1008] ${
+              isWhite ? 'bg-[var(--rc-ivory)]' : 'bg-[#1a1008]'
+            }`}
             title={isWhite ? t('white') : t('black')}
           />
         </div>
 
-        {/* Name and Rating */}
-        <div>
-          <div className="flex items-center gap-2">
-            <h3 className="font-bold text-[var(--rc-text)] text-sm sm:text-base max-w-[140px] sm:max-w-[180px] truncate">
-              {player ? (isChessEngine ? t('chessEngine') : player.name) : t('waitingForColor').replace('{color}', roleLabel)}
+        <div className="min-w-0">
+          <div className="flex items-center gap-1.5">
+            <h3 className="font-semibold text-[var(--rc-ivory)] text-xs truncate max-w-[9.5rem]">
+              {player
+                ? isChessEngine
+                  ? t('chessEngine')
+                  : player.name
+                : t('waitingForColor').replace('{color}', roleLabel)}
             </h3>
-
-            {/* Connection badge */}
             {player && (
               <span title={player.connected ? t('online') : t('disconnected')}>
                 {player.connected ? (
-                  <Wifi className="w-3.5 h-3.5 text-emerald-400" />
+                  <Wifi className="w-3 h-3 text-emerald-400/80" />
                 ) : (
-                  <WifiOff className="w-3.5 h-3.5 text-rose-500 animate-pulse" />
+                  <WifiOff className="w-3 h-3 text-rose-400 animate-pulse" />
                 )}
               </span>
             )}
           </div>
-
-          <div className="flex items-center gap-2 text-xs text-slate-400 mt-0.5">
-            {player && (
-              <span className="bg-slate-800/80 px-1.5 py-0.5 rounded text-slate-300 font-mono font-medium">
-                Elo {player.rating}
-              </span>
-            )}
-            <span className="text-slate-500">•</span>
-            <span>{isWhite ? t('white') : t('black')}</span>
+          <div className="flex items-center gap-1.5 text-[10px] text-[var(--rc-text-muted)]">
+            {player && <span className="font-mono text-[var(--rc-gold)]/80">Elo {player.rating}</span>}
+            <span className="font-display tracking-wide uppercase text-[9px] opacity-80">
+              {isWhite ? t('white') : t('black')}
+            </span>
+            <span className="opacity-80">{capturedPiecesComponent}</span>
           </div>
         </div>
       </div>
 
-      {/* Right side: Captured Pieces + Timer */}
-      <div className="flex sm:flex-col items-center sm:items-end justify-between w-full sm:w-auto mt-2 sm:mt-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-800/80">
-        <div className="sm:mb-1">{capturedPiecesComponent}</div>
-
-        {timeControlMinutes > 0 && (
-          <div
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-lg font-mono font-bold text-base sm:text-lg tracking-wider border transition-colors ${isLowTime
-              ? 'bg-rose-500/20 text-rose-400 border-rose-500/50 animate-pulse'
+      {timeControlMinutes > 0 && (
+        <div
+          className={`shrink-0 flex items-center gap-1.5 px-2 py-1 rounded-md font-mono font-bold text-sm tracking-wider border ${
+            isLowTime
+              ? 'bg-rose-500/15 text-rose-300 border-rose-500/40 animate-pulse'
               : isTurn
-                ? 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40 shadow-sm shadow-indigo-500/10'
-                : 'bg-slate-950/80 text-slate-400 border-slate-800/80'
-              }`}
-          >
-            {/* Pulsing Dot if active */}
-            {isTurn && timerSeconds > 0 && (
-              <span className={`w-2 h-2 rounded-full ${isLowTime ? 'bg-rose-500' : 'bg-indigo-400 animate-ping'}`} />
-            )}
-            <span>{formatTime(timerSeconds)}</span>
-          </div>
-        )}
-      </div>
+                ? 'bg-[var(--rc-bronze)]/20 text-[var(--rc-gold)] border-[var(--rc-gold)]/35'
+                : 'bg-black/30 text-[var(--rc-text-muted)] border-[var(--rc-border)]'
+          }`}
+        >
+          {isTurn && timerSeconds > 0 && (
+            <span className={`w-1 h-1 rounded-full ${isLowTime ? 'bg-rose-400' : 'bg-[var(--rc-gold)] animate-pulse'}`} />
+          )}
+          <span>{formatTime(timerSeconds)}</span>
+        </div>
+      )}
     </div>
   );
 };

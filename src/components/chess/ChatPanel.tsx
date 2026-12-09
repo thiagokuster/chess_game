@@ -68,18 +68,18 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({ messages, onSendMessage, c
   };
 
   return (
-    <div className="flex flex-col h-full bg-slate-900/50 rounded-xl border border-slate-800/80 overflow-hidden">
-      {/* Header */}
-      <div className="flex items-center justify-between px-4 py-2.5 bg-slate-800/60 border-b border-slate-800 text-xs font-bold text-slate-300 uppercase tracking-wider">
-        <span>{t('matchChat')}</span>
-        <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+    <div className="rc-hud-panel flex flex-col h-full rounded-xl overflow-hidden">
+      <div className="flex items-center justify-between px-3 py-2 border-b border-[var(--rc-border)]">
+        <span className="font-display text-[10px] tracking-[0.16em] uppercase text-[var(--rc-gold)]">
+          {t('matchChat')}
+        </span>
+        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400/90 animate-pulse" />
       </div>
 
-      {/* Live messages body */}
-      <div ref={scrollRef} className="flex-1 overflow-y-auto p-3 space-y-2.5 max-h-[250px] lg:max-h-none text-xs">
+      <div ref={scrollRef} className="flex-1 overflow-y-auto p-2.5 space-y-2 min-h-0 text-xs">
         {messages.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-full text-slate-500 py-8 select-none">
-            <Smile className="w-6 h-6 mb-1.5 opacity-60" />
+          <div className="flex flex-col items-center justify-center h-full text-[var(--rc-text-muted)] py-8 select-none">
+            <Smile className="w-5 h-5 mb-1.5 opacity-50" />
             <span>{t('emptyChat')}</span>
           </div>
         ) : (
@@ -88,7 +88,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({ messages, onSendMessage, c
               return (
                 <div
                   key={m.id}
-                  className="mx-auto my-2 py-1 px-3 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-300 text-center text-[11px] font-medium max-w-[90%]"
+                  className="mx-auto my-1.5 py-1 px-3 rounded-full bg-[var(--rc-bronze)]/15 border border-[var(--rc-gold)]/25 text-[var(--rc-gold)] text-center text-[11px] font-medium max-w-[92%]"
                 >
                   {localizeSystemMessage(m.text)}
                 </div>
@@ -96,15 +96,15 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({ messages, onSendMessage, c
             }
 
             const isMe = m.sender === currentUser;
-
             return (
               <div key={m.id} className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}>
-                <span className="text-[10px] text-slate-500 mb-0.5 px-1">{m.sender}</span>
+                <span className="text-[10px] text-[var(--rc-text-muted)] mb-0.5 px-1">{m.sender}</span>
                 <div
-                  className={`px-3 py-2 rounded-xl max-w-[85%] break-words ${isMe
-                    ? 'bg-indigo-600 text-white rounded-tr-xs shadow-sm shadow-indigo-600/20'
-                    : 'bg-slate-800 text-slate-200 rounded-tl-xs border border-slate-700/60'
-                    }`}
+                  className={`px-3 py-1.5 rounded-xl max-w-[85%] break-words ${
+                    isMe
+                      ? 'bg-[var(--rc-bronze)]/55 text-[var(--rc-ivory)] rounded-tr-sm border border-[var(--rc-gold)]/25'
+                      : 'bg-black/40 text-[var(--rc-ivory)]/90 rounded-tl-sm border border-[var(--rc-border)]'
+                  }`}
                 >
                   {m.text}
                 </div>
@@ -114,16 +114,15 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({ messages, onSendMessage, c
         )}
       </div>
 
-      {/* Quick Emojis Drawer */}
       {showEmojis && (
-        <div className="flex items-center gap-1.5 p-2 bg-slate-800/95 border-t border-slate-700 animate-in slide-in-from-bottom-2 duration-200">
-          <span className="text-[11px] text-slate-400 mr-1 font-semibold">{t('quick')}</span>
+        <div className="flex items-center gap-1.5 p-2 bg-black/40 border-t border-[var(--rc-border)]">
+          <span className="text-[11px] text-[var(--rc-text-muted)] mr-1 font-semibold">{t('quick')}</span>
           {quickEmojis.map((e, idx) => (
             <button
               key={idx}
               type="button"
               onClick={() => handleQuickEmoji(e)}
-              className="px-2 py-1 rounded bg-slate-700 hover:bg-slate-600 text-slate-100 hover:scale-110 transition-all"
+              className="px-2 py-1 rounded bg-black/40 hover:bg-[var(--rc-bronze)]/40 text-[var(--rc-ivory)] transition-all"
             >
               {e}
             </button>
@@ -131,29 +130,30 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({ messages, onSendMessage, c
         </div>
       )}
 
-      {/* Form Input */}
-      <form onSubmit={handleSubmit} className="flex items-center gap-1.5 p-2 bg-slate-800/40 border-t border-slate-800">
+      <form onSubmit={handleSubmit} className="flex items-center gap-1.5 p-2 border-t border-[var(--rc-border)]">
         <button
           type="button"
           onClick={() => setShowEmojis(!showEmojis)}
-          className={`p-2 rounded-lg transition-colors ${showEmojis ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'}`}
+          className={`p-2 rounded-lg transition-colors ${
+            showEmojis
+              ? 'bg-[var(--rc-bronze)]/50 text-[var(--rc-ivory)]'
+              : 'text-[var(--rc-text-muted)] hover:text-[var(--rc-ivory)] hover:bg-black/30'
+          }`}
           title={t('quickReactions')}
         >
           <Smile className="w-4 h-4" />
         </button>
-
         <input
           type="text"
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder={t('chatPlaceholder')}
-          className="flex-1 bg-slate-900/90 border border-slate-700/80 rounded-lg px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
+          className="flex-1 bg-[var(--rc-input)] border border-[var(--rc-border)] rounded-lg px-3 py-2 text-xs text-[var(--rc-ivory)] placeholder:text-[var(--rc-text-muted)] focus:outline-none focus:ring-1 focus:ring-[var(--rc-gold)]/40"
         />
-
         <button
           type="submit"
           disabled={!text.trim()}
-          className="p-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 disabled:hover:bg-indigo-600 text-white rounded-lg transition-all"
+          className="p-2 bg-[var(--rc-bronze)]/70 hover:bg-[var(--rc-bronze)] disabled:opacity-40 text-[var(--rc-ivory)] rounded-lg transition-all border border-[var(--rc-gold)]/20"
         >
           <Send className="w-4 h-4" />
         </button>
