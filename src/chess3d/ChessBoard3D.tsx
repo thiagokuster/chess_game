@@ -138,7 +138,7 @@ export const ChessBoard3D: React.FC<ChessBoard3DProps> = ({
           </div>
         )}
 
-        <div className="pointer-events-auto absolute bottom-3 left-3 z-[25] flex gap-1">
+        <div className="pointer-events-auto absolute bottom-[11.25rem] left-3 z-[25] flex gap-1 sm:bottom-3">
           {(['low', 'medium', 'high'] as GraphicsTier[]).map((q) => (
             <button
               key={q}

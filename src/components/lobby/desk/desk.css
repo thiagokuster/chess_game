@@ -388,3 +388,31 @@
   .rc-folder[aria-selected='true'] { transform: translateY(-4px); }
   .rc-pen-tray { border-radius: 1rem; flex-wrap: wrap; }
 }
+
+@media (max-width: 640px) {
+  .rc-desk { overflow-x: clip; }
+  .rc-pen-tray {
+    align-items: stretch;
+    border-radius: 1.1rem;
+  }
+  .rc-pen-tools {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  .rc-badge {
+    min-width: 0;
+    flex: 1 1 9rem;
+    max-width: 100%;
+  }
+  .rc-folders {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    overflow: visible;
+  }
+  .rc-folder {
+    min-width: 0;
+    padding: 0.65rem 0.55rem;
+    font-size: 0.68rem;
+  }
+  .rc-folder[aria-selected='true'] { transform: none; }
+}
